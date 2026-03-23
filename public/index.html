@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA Blast — AI WhatsApp Message Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --green: #25D366; --green-hover: #1db954; --green-dark: #128C7E;
+  --green-light: #d9f5e5; --bg: #edf0f3; --surface: #fff;
+  --surface2: #f7f8fa; --border: #e2e6ea; --text: #0e1721;
+  --text2: #4a5568; --text3: #94a3b8;
+  --red: #e53e3e; --red-bg: #fff5f5;
+  --radius: 10px; --radius-lg: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+}
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; font-size:14px; }
+
+/* HEADER */
+header {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  padding:0 2rem; height:60px;
+  display:flex; align-items:center; gap:12px;
+  position:sticky; top:0; z-index:200;
+  box-shadow:var(--shadow);
+}
+.logo-icon { width:36px; height:36px; background:var(--green); border-radius:9px; display:flex; align-items:center; justify-content:center; }
+.logo-icon svg { width:20px; height:20px; fill:white; }
+.logo-text { font-family:'Syne',sans-serif; font-size:19px; font-weight:800; letter-spacing:-.5px; }
+.logo-text span { color:var(--green); }
+.hdr-badge { background:var(--green-light); color:var(--green-dark); font-size:10px; font-weight:700; padding:3px 8px; border-radius:99px; letter-spacing:.05em; text-transform:uppercase; }
+
+/* LAYOUT */
+.app { max-width:1160px; margin:0 auto; padding:1.75rem 1.5rem; display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; align-items:start; }
+@media(max-width:820px){ .app{ grid-template-columns:1fr; padding:1rem; } }
+
+/* CARD */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow); }
+.card-header { padding:15px 20px 13px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.card-num { width:22px; height:22px; background:var(--green); color:white; font-size:11px; font-weight:700; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.card-title { font-size:13px; font-weight:600; }
+.card-body { padding:18px 20px; }
+.card-footer { padding:13px 20px; border-top:1px solid var(--border); background:var(--surface2); display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+/* FORM */
+.field { margin-bottom:16px; }
+.field:last-child { margin-bottom:0; }
+.lbl { display:block; font-size:11px; font-weight:600; color:var(--text2); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; }
+textarea, input[type=text], select {
+  width:100%; background:var(--surface2); border:1px solid var(--border);
+  border-radius:var(--radius); padding:10px 12px;
+  font-size:13.5px; color:var(--text); font-family:'DM Sans',sans-serif;
+  resize:vertical; transition:border-color .15s,background .15s; line-height:1.55;
+}
+textarea:focus, input[type=text]:focus, select:focus { outline:none; border-color:var(--green); background:white; }
+select { resize:none; cursor:pointer; }
+.hint { font-size:11.5px; color:var(--text3); margin-top:6px; line-height:1.5; }
+.hint code { background:var(--green-light); color:var(--green-dark); padding:1px 5px; border-radius:4px; font-size:11px; font-family:monospace; }
+.divider { height:1px; background:var(--border); margin:16px 0; }
+
+/* TAGS */
+.tag-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.tag { font-size:12px; background:var(--green-light); color:var(--green-dark); padding:4px 10px; border-radius:99px; cursor:pointer; border:none; font-family:'DM Sans',sans-serif; font-weight:600; transition:background .12s; }
+.tag:hover { background:#c3efd6; }
+
+/* BUTTONS */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:var(--radius); font-size:13px; font-weight:600; cursor:pointer; border:1px solid transparent; font-family:'DM Sans',sans-serif; transition:all .15s; white-space:nowrap; text-decoration:none; }
+.btn:active:not(:disabled) { transform:scale(.97); }
+.btn-primary { background:var(--green); color:white; border-color:var(--green); }
+.btn-primary:hover:not(:disabled) { background:var(--green-hover); }
+.btn-primary:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+.btn-ghost { background:transparent; color:var(--text2); border-color:var(--border); }
+.btn-ghost:hover { background:var(--surface2); color:var(--text); }
+.btn-wa { background:#e6f9ee; color:#14623a; border-color:#a8dfbe; }
+.btn-wa:hover { background:#d4f5e1; }
+.btn-sm { padding:6px 11px; font-size:12px; border-radius:8px; }
+
+/* TABS */
+.tabs { display:flex; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:16px; }
+.tab-btn { flex:1; padding:8px 12px; font-size:12.5px; font-weight:600; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .15s; background:var(--surface2); color:var(--text2); }
+.tab-btn.active { background:var(--green); color:white; }
+
+/* DROP ZONE */
+.drop-zone { border:2px dashed var(--border); border-radius:var(--radius); padding:28px 20px; text-align:center; cursor:pointer; transition:border-color .2s,background .2s; background:var(--surface2); }
+.drop-zone:hover,.drop-zone.drag-over { border-color:var(--green); background:#f0fbf5; }
+
+/* COLUMN MAPPER */
+.col-mapper { display:none; margin-top:14px; }
+.col-mapper.visible { display:block; }
+.col-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+@media(max-width:500px){ .col-grid{ grid-template-columns:1fr; } }
+
+/* FACT CHECK */
+.fact-check { display:none; margin-top:14px; }
+.fact-check.visible { display:block; }
+.fc-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.fc-title { font-size:12.5px; font-weight:600; color:var(--text2); }
+.fc-pills { display:flex; gap:6px; }
+.pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; }
+.pill-green { background:var(--green-light); color:var(--green-dark); }
+.pill-red { background:#ffe0e0; color:var(--red); }
+.pill-orange { background:#fdebd0; color:#dd6b20; }
+.table-wrap { border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; max-height:220px; overflow-y:auto; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+thead tr { background:var(--surface2); position:sticky; top:0; }
+th { padding:8px 12px; text-align:left; font-weight:600; font-size:11px; color:var(--text2); border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:.04em; }
+td { padding:8px 12px; border-bottom:1px solid var(--border); color:var(--text); }
+tbody tr:last-child td { border-bottom:none; }
+tbody tr:hover { background:#fafbfc; }
+.s-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px; }
+.s-ok { background:var(--green-light); color:var(--green-dark); }
+.s-err { background:#ffe0e0; color:var(--red); cursor:help; }
+
+/* NOTICE */
+.notice { padding:10px 13px; border-radius:var(--radius); font-size:12.5px; line-height:1.5; margin-top:10px; }
+.notice-yellow { background:#fffbea; border:1px solid #f6d860; color:#7a5f00; }
+.notice-green { background:var(--green-light); border:1px solid #9ae6b4; color:#14623a; }
+.notice-red { background:var(--red-bg); border:1px solid #feb2b2; color:#c53030; }
+
+/* STATUS BAR */
+.ai-status { display:none; padding:12px 16px; border-radius:var(--radius-lg); background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); gap:12px; align-items:center; }
+.ai-status.visible { display:flex; }
+.ai-icon { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.ai-text { flex:1; min-width:0; }
+.ai-title { font-size:13.5px; font-weight:600; }
+.ai-sub { font-size:12px; color:var(--text3); margin-top:1px; }
+.progress-track { height:3px; background:var(--border); border-radius:99px; overflow:hidden; margin-top:8px; }
+.progress-fill { height:100%; background:var(--green); border-radius:99px; transition:width .35s ease; width:0%; }
+
+/* RESULTS */
+.results-header { padding:13px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.results-title { font-size:13px; font-weight:600; }
+.results-count { display:none; background:var(--green-light); color:var(--green-dark); font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; }
+.results-body { max-height:620px; overflow-y:auto; }
+
+/* MESSAGE CARD */
+.msg-card { padding:14px 20px; border-bottom:1px solid var(--border); transition:background .1s; }
+.msg-card:last-child { border-bottom:none; }
+.msg-card:hover { background:#fafcfe; }
+.msg-meta { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.avatar { width:34px; height:34px; border-radius:50%; color:white; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.contact-name { font-size:13.5px; font-weight:600; }
+.contact-phone { font-size:11.5px; color:var(--text3); }
+.msg-bubble { background:#e7fdd8; border-radius:2px 12px 12px 12px; padding:10px 13px; font-size:13.5px; line-height:1.6; color:var(--text); white-space:pre-wrap; word-break:break-word; border:1px solid #c8f5b0; }
+.msg-bubble.err { background:var(--red-bg); border-color:#fcc; color:var(--red); }
+.msg-actions { display:flex; gap:7px; margin-top:9px; align-items:center; flex-wrap:wrap; }
+.copied-flash { font-size:11px; color:var(--green-dark); font-weight:600; opacity:0; transition:opacity .2s; pointer-events:none; }
+.copied-flash.show { opacity:1; }
+
+/* EMPTY STATE */
+.empty-state { padding:2.5rem 1.5rem; text-align:center; }
+.empty-icon { margin-bottom:12px; opacity:.25; }
+.empty-title { font-size:14px; font-weight:600; color:var(--text2); margin-bottom:5px; }
+.empty-sub { font-size:12.5px; color:var(--text3); line-height:1.5; }
+
+/* EXPORT */
+.export-row { display:none; padding:12px 20px; border-top:1px solid var(--border); background:var(--surface2); gap:8px; flex-wrap:wrap; }
+.export-row.visible { display:flex; }
+
+/* CONFIRMED BADGE */
+.confirmed-badge { display:none; align-items:center; gap:5px; font-size:12px; font-weight:600; background:var(--green-light); color:var(--green-dark); padding:5px 12px; border-radius:99px; }
+.confirmed-badge.visible { display:inline-flex; }
+
+/* SPINNER */
+.spinner { width:15px; height:15px; border:2px solid rgba(255,255,255,.35); border-top-color:white; border-radius:50%; animation:spin .65s linear infinite; display:inline-block; flex-shrink:0; }
+.spinner-amber { border-color:rgba(220,160,20,.25); border-top-color:#d97706; }
+@keyframes spin { to{ transform:rotate(360deg); } }
+
+footer { text-align:center; padding:1.5rem; font-size:12px; color:var(--text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">
+    <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.553 4.122 1.522 5.855L.054 23.25a.75.75 0 00.916.916l5.395-1.468A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.9 0-3.687-.496-5.23-1.364l-.374-.213-3.878 1.055 1.055-3.878-.213-.374A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+  </div>
+  <div class="logo-text">WA<span>Blast</span></div>
+  <div class="hdr-badge">AI Powered</div>
+</header>
+
+<div class="app">
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+    <!-- STEP 1: TEMPLATE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">1</div>
+        <div class="card-title">Write your message template</div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="lbl">Generate with AI</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="templatePrompt" placeholder="e.g. Weekend play event promo, friendly and fun tone" style="flex:1;" onkeydown="if(event.key==='Enter')generateTemplate()"/>
+            <button class="btn btn-primary" id="genTplBtn" onclick="generateTemplate()" style="flex-shrink:0;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              Generate
+            </button>
+          </div>
+          <div class="hint">Describe what you want — AI writes a ready-to-use template.</div>
+          <div id="tplStatus" style="display:none;"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label class="lbl">Template</label>
+          <textarea id="templateText" rows="5" placeholder="Hi {name}! 👋 We have something special for you. {custom_line} Come visit us today 🎉"></textarea>
+          <div class="hint">Use <code>{name}</code> for the contact's name and <code>{custom_line}</code> for the AI-personalized line.</div>
+          <div class="tag-row">
+            <button class="tag" onclick="insertTag('{name}')">+ {name}</button>
+            <button class="tag" onclick="insertTag('{custom_line}')">+ {custom_line}</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label class="lbl">Business / Brand context <span style="font-weight:400;text-transform:none;letter-spacing:0;">(optional)</span></label>
+          <input type="text" id="brandCtx" placeholder="e.g. Playsphere – a children's play space in Bengaluru"/>
+          <div class="hint">Helps AI write more relevant and on-brand messages.</div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <button class="btn btn-ghost btn-sm" onclick="loadSample()">Load sample</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearAll()">Clear all</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: CONTACTS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-num">2</div>
+        <div class="card-title">Add your contacts</div>
+      </div>
+      <div class="card-body">
+        <div class="tabs">
+          <button class="tab-btn active" id="tabExcelBtn" onclick="switchTab('excel')">Upload Excel / CSV</button>
+          <button class="tab-btn" id="tabManualBtn" onclick="switchTab('manual')">Type manually</button>
+        </div>
+
+        <!-- EXCEL PANE -->
+        <div id="paneExcel">
+          <div class="drop-zone" id="dropZone"
+            onclick="document.getElementById('fileInput').click()"
+            ondragover="event.preventDefault();this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handleDrop(event)">
+            <div style="margin-bottom:10px;opacity:.4;">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div style="font-size:13.5px;font-weight:600;color:var(--text2);margin-bottom:4px;">Drop your file here, or click to browse</div>
+            <div style="font-size:12px;color:var(--text3);">.xlsx &nbsp;·&nbsp; .xls &nbsp;·&nbsp; .csv &nbsp; supported</div>
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFile(this.files[0])">
+          </div>
+
+          <div class="col-mapper" id="colMapper">
+            <div class="lbl" style="margin-bottom:10px;">Map your columns</div>
+            <div class="col-grid">
+              <div>
+                <label class="lbl">Name <span style="color:var(--red);">*</span></label>
+                <select id="colName"></select>
+              </div>
+              <div>
+                <label class="lbl">Phone <span style="color:var(--red);">*</span></label>
+                <select id="colPhone"></select>
+              </div>
+              <div>
+                <label class="lbl">Extra info</label>
+                <select id="colExtra"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:12px;width:100%;" onclick="runFactCheck()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              Validate &amp; preview contacts
+            </button>
+          </div>
+
+          <div class="fact-check" id="factCheck">
+            <div class="fc-header">
+              <div class="fc-title">Contact preview</div>
+              <div class="fc-pills" id="fcPills"></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Extra info</th><th>Status</th></tr></thead>
+                <tbody id="fcTableBody"></tbody>
+              </table>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+              <button class="btn btn-primary btn-sm" onclick="useValidContacts()">Use valid contacts</button>
+              <button class="btn btn-ghost btn-sm" onclick="resetUpload()">Upload different file</button>
+              <div class="confirmed-badge" id="confirmedBadge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <span id="confirmedText"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MANUAL PANE -->
+        <div id="paneManual" style="display:none;">
+          <div class="notice notice-yellow" style="margin-bottom:14px;">
+            <strong>Format:</strong> One contact per line &nbsp;·&nbsp;
+            <code style="background:rgba(0,0,0,.06);padding:1px 5px;border-radius:3px;font-size:11px;font-family:monospace;">Name, +91XXXXXXXXXX, extra info (optional)</code>
+          </div>
+          <textarea id="manualContacts" rows="10" placeholder="Riya Sharma, +919876543210, loves art activities&#10;Arjun Mehta, +918765432109, has a 4-year-old&#10;Priya Nair, +917654321098&#10;Kabir Singh, +916543210987, interested in birthday packages"></textarea>
+          <div class="hint">Extra info helps AI personalise each message. Phone numbers can include or omit the country code.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="generateBtn" onclick="generate()" style="width:100%;padding:13px;font-size:14px;border-radius:var(--radius-lg);justify-content:center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Generate personalised messages
+    </button>
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem;">
+    <div class="ai-status" id="aiStatus">
+      <div class="ai-icon" id="aiIcon" style="background:#fef3c7;">
+        <span class="spinner spinner-amber"></span>
+      </div>
+      <div class="ai-text">
+        <div class="ai-title" id="aiTitle">Processing…</div>
+        <div class="ai-sub" id="aiSub">Getting things ready</div>
+        <div class="progress-track" id="progressTrack" style="display:none;">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="results-header">
+        <div class="results-title">Generated messages</div>
+        <div class="results-count" id="resultsCount"></div>
+      </div>
+      <div class="results-body" id="resultsBody">
+        <div class="empty-state">
+          <div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <div class="empty-title">No messages yet</div>
+          <div class="empty-sub">Set up your template and contacts,<br>then hit Generate.</div>
+        </div>
+      </div>
+      <div class="export-row" id="exportRow">
+        <button class="btn btn-ghost btn-sm" onclick="copyAll()">Copy all</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadCSV()">Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>WA Blast &nbsp;·&nbsp; AI-powered WhatsApp personalisation &nbsp;·&nbsp; Your contacts never leave your browser.</footer>
+
+<script>
+/* ── STATE ── */
+let activeTab = 'excel';
+let excelRows = [];
+let validatedContacts = [];
+let confirmedContacts = [];
+let allMessages = [];
+
+/* ── API CALL (goes to our backend, no key needed) ── */
+async function callAI(payload) {
+  const res = await fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'API error');
+  return data.result;
+}
+
+/* ── SAMPLE ── */
+function loadSample() {
+  document.getElementById('templateText').value = "Hi {name}! 👋 We have something exciting at Playsphere just for you. {custom_line} Book your visit or party package today → playsphere.in";
+  document.getElementById('brandCtx').value = "Playsphere – a children's indoor play space in Bengaluru";
+  switchTab('manual');
+  document.getElementById('manualContacts').value =
+    "Riya Sharma, +919876543210, loves art and craft activities\n" +
+    "Arjun Mehta, +918765432109, has a 4-year-old son named Dev\n" +
+    "Priya Nair, +917654321098\n" +
+    "Kabir Singh, +916543210987, interested in birthday party packages\n" +
+    "Meena Pillai, +915432109876, twin girls aged 3";
+}
+
+function clearAll() {
+  ['templateText','templatePrompt','brandCtx','manualContacts'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('tplStatus').style.display = 'none';
+  resetUpload();
+  resetResults();
+  setStatus(false);
+}
+
+/* ── TABS ── */
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('paneExcel').style.display = tab === 'excel' ? 'block' : 'none';
+  document.getElementById('paneManual').style.display = tab === 'manual' ? 'block' : 'none';
+  document.getElementById('tabExcelBtn').className = 'tab-btn' + (tab === 'excel' ? ' active' : '');
+  document.getElementById('tabManualBtn').className = 'tab-btn' + (tab === 'manual' ? ' active' : '');
+}
+
+/* ── FILE UPLOAD ── */
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      let rows = [];
+      if (ext === 'csv') {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) { alert('CSV file appears empty.'); return; }
+        const headers = parseCSVLine(lines[0]);
+        rows = lines.slice(1).map(line => {
+          const vals = parseCSVLine(line);
+          const obj = {};
+          headers.forEach((h, i) => obj[h] = (vals[i] || '').trim());
+          return obj;
+        }).filter(r => Object.values(r).some(v => v));
+      } else {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      }
+      if (!rows.length) { alert('No data found in the file.'); return; }
+      excelRows = rows;
+      populateMapper(Object.keys(rows[0]));
+    } catch(err) { alert('Could not read file: ' + err.message); }
+  };
+  ext === 'csv' ? reader.readAsText(file) : reader.readAsArrayBuffer(file);
+}
+
+function parseCSVLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (const ch of line) {
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function populateMapper(headers) {
+  ['colName','colPhone','colExtra'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— select —</option>';
+    headers.forEach(h => { const o = document.createElement('option'); o.value = o.textContent = h; sel.appendChild(o); });
+  });
+  const lc = h => h.toLowerCase();
+  const guess = keys => headers.find(h => keys.some(k => lc(h).includes(k))) || '';
+  document.getElementById('colName').value  = guess(['name','full name','customer','contact name','first name']);
+  document.getElementById('colPhone').value = guess(['phone','mobile','whatsapp','number','cell','contact no']);
+  document.getElementById('colExtra').value = guess(['note','info','extra','remark','interest','detail','comment','tag']);
+  document.getElementById('colMapper').classList.add('visible');
+  document.getElementById('factCheck').classList.remove('visible');
+  confirmedContacts = [];
+  document.getElementById('confirmedBadge').classList.remove('visible');
+}
+
+function runFactCheck() {
+  const nameCol = document.getElementById('colName').value;
+  const phoneCol = document.getElementById('colPhone').value;
+  const extraCol = document.getElementById('colExtra').value;
+  if (!nameCol || !phoneCol) { alert('Please select Name and Phone columns.'); return; }
+
+  const tbody = document.getElementById('fcTableBody');
+  tbody.innerHTML = '';
+  validatedContacts = [];
+  const seen = new Set();
+  let cOk = 0, cBad = 0, cDup = 0;
+
+  excelRows.forEach((row, idx) => {
+    const name  = String(row[nameCol] || '').trim();
+    const extra = extraCol ? String(row[extraCol] || '').trim() : '';
+    let   phone = String(row[phoneCol] || '').trim().replace(/[\s\-().]/g,'').replace(/[^\d+]/g,'');
+    const issues = [];
+
+    if (!name) issues.push('Missing name');
+    if (!phone) { issues.push('Missing phone'); }
+    else {
+      if (!phone.startsWith('+')) phone = '+' + phone;
+      const digits = phone.replace(/\D/g,'');
+      if (digits.length < 7 || digits.length > 15) issues.push('Invalid phone');
+      else if (seen.has(phone)) { issues.push('Duplicate'); cDup++; }
+      else seen.add(phone);
+    }
+
+    const ok = issues.length === 0;
+    if (ok) { cOk++; validatedContacts.push({ name, phone, extra }); } else cBad++;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--text3);font-size:11px;">${idx+1}</td>
+      <td style="color:${name?'var(--text)':'var(--red)'};font-weight:${name?'400':'600'};">${name||'<em>empty</em>'}</td>
+      <td style="font-family:monospace;font-size:12px;color:${ok?'var(--text)':'var(--red)'};">${phone||'<em>empty</em>'}</td>
+      <td style="color:var(--text3);font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(extra)}">${extra||'—'}</td>
+      <td>${ok ? '<span class="s-badge s-ok">✓ Valid</span>' : `<span class="s-badge s-err" title="${esc(issues.join(', '))}">✗ ${esc(issues[0])}</span>`}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('fcPills').innerHTML =
+    `<span class="pill pill-green">${cOk} valid</span>` +
+    (cBad ? `<span class="pill pill-red">${cBad} invalid</span>` : '') +
+    (cDup ? `<span class="pill pill-orange">${cDup} duplicate</span>` : '');
+  document.getElementById('factCheck').classList.add('visible');
+  confirmedContacts = [];
+  document.getElementById('confirmedBadge').classList.remove('visible');
+}
+
+function useValidContacts() {
+  if (!validatedContacts.length) { alert('No valid contacts found.'); return; }
+  confirmedContacts = [...validatedContacts];
+  document.getElementById('confirmedText').textContent = confirmedContacts.length + ' contacts loaded';
+  document.getElementById('confirmedBadge').classList.add('visible');
+}
+
+function resetUpload() {
+  document.getElementById('fileInput').value = '';
+  document.getElementById('dropZone').classList.remove('drag-over');
+  document.getElementById('colMapper').classList.remove('visible');
+  document.getElementById('factCheck').classList.remove('visible');
+  document.getElementById('confirmedBadge').classList.remove('visible');
+  excelRows = []; validatedContacts = []; confirmedContacts = [];
+}
+
+/* ── GET CONTACTS ── */
+function getContacts() {
+  if (activeTab === 'excel') return confirmedContacts.length ? confirmedContacts : null;
+  const raw = document.getElementById('manualContacts').value.trim();
+  if (!raw) return null;
+  const out = [];
+  raw.split('\n').forEach(line => {
+    line = line.trim(); if (!line) return;
+    const parts = line.split(',').map(s => s.trim());
+    const name = parts[0]; let phone = parts[1] || ''; const extra = parts.slice(2).join(', ');
+    if (!name || !phone) return;
+    phone = phone.replace(/[\s\-().]/g,'').replace(/[^\d+]/g,'');
+    if (!phone.startsWith('+')) phone = '+' + phone;
+    out.push({ name, phone, extra });
+  });
+  return out.length ? out : null;
+}
+
+/* ── INSERT TAG ── */
+function insertTag(tag) {
+  const ta = document.getElementById('templateText');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  ta.value = ta.value.slice(0,s) + tag + ta.value.slice(e);
+  ta.selectionStart = ta.selectionEnd = s + tag.length;
+  ta.focus();
+}
+
+/* ── GENERATE TEMPLATE ── */
+async function generateTemplate() {
+  const prompt = document.getElementById('templatePrompt').value.trim();
+  if (!prompt) { alert('Please describe the template you want.'); return; }
+  const brand = document.getElementById('brandCtx').value.trim();
+  const btn = document.getElementById('genTplBtn');
+  const statusEl = document.getElementById('tplStatus');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Writing…';
+  statusEl.style.display = 'block';
+  statusEl.className = 'notice notice-yellow';
+  statusEl.textContent = 'AI is writing your template…';
+
+  try {
+    const result = await callAI({ type: 'template', prompt, brand });
+    document.getElementById('templateText').value = result;
+    statusEl.className = 'notice notice-green';
+    statusEl.textContent = '✓ Template generated! Edit it above if needed.';
+  } catch(err) {
+    statusEl.className = 'notice notice-red';
+    statusEl.textContent = 'Error: ' + err.message;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> Generate';
+}
+
+/* ── STATUS ── */
+function setStatus(visible, type, title, sub, pct) {
+  const bar = document.getElementById('aiStatus');
+  if (!visible) { bar.classList.remove('visible'); return; }
+  bar.classList.add('visible');
+  document.getElementById('aiTitle').textContent = title || '';
+  document.getElementById('aiSub').textContent = sub || '';
+  const icon = document.getElementById('aiIcon');
+  const track = document.getElementById('progressTrack');
+  if (type === 'processing') {
+    icon.style.background = '#fef3c7';
+    icon.innerHTML = '<span class="spinner spinner-amber"></span>';
+    track.style.display = 'block';
+  } else if (type === 'done') {
+    icon.style.background = 'var(--green-light)';
+    icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+    track.style.display = 'none';
+  } else if (type === 'error') {
+    icon.style.background = 'var(--red-bg)';
+    icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    track.style.display = 'none';
+  }
+  if (pct !== undefined) document.getElementById('progressFill').style.width = pct + '%';
+}
+
+/* ── AVATAR ── */
+function initials(name) {
+  return name.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase() || '?';
+}
+function avatarColor(name) {
+  const p = ['#25D366','#128C7E','#4f9ef8','#9b59b6','#e67e22','#e74c3c','#1abc9c','#f39c12'];
+  let h = 0; for (const c of name) h = c.charCodeAt(0) + ((h<<5)-h);
+  return p[Math.abs(h) % p.length];
+}
+
+/* ── APPEND CARD ── */
+function appendCard(contact, msg, isErr) {
+  const body = document.getElementById('resultsBody');
+  const empty = body.querySelector('.empty-state');
+  if (empty) empty.remove();
+
+  const rawPhone = contact.phone.replace(/\D/g,'');
+  const uid = rawPhone + '_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  const encoded = encodeURIComponent(msg);
+
+  const card = document.createElement('div');
+  card.className = 'msg-card';
+  card.innerHTML = `
+    <div class="msg-meta">
+      <div class="avatar" style="background:${avatarColor(contact.name)}">${initials(contact.name)}</div>
+      <div>
+        <div class="contact-name">${esc(contact.name)}</div>
+        <div class="contact-phone">${esc(contact.phone)}</div>
+      </div>
+    </div>
+    <div class="msg-bubble${isErr?' err':''}" id="bubble-${uid}">${esc(msg)}</div>
+    <div class="msg-actions">
+      <button class="btn btn-ghost btn-sm" onclick="copyMsg('${uid}',this)">Copy</button>
+      ${!isErr ? `<a href="https://wa.me/${rawPhone}?text=${encoded}" target="_blank" rel="noopener">
+        <button class="btn btn-wa btn-sm">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.125.553 4.122 1.522 5.855L.054 23.25a.75.75 0 00.916.916l5.395-1.468A11.93 11.93 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.9 0-3.687-.496-5.23-1.364l-.374-.213-3.878 1.055 1.055-3.878-.213-.374A9.956 9.956 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+          Open in WhatsApp
+        </button></a>` : ''}
+      <span class="copied-flash" id="cf-${uid}">Copied!</span>
+    </div>`;
+  body.appendChild(card);
+
+  if (!isErr) allMessages.push({ name: contact.name, phone: contact.phone, message: msg });
+  const cnt = document.getElementById('resultsCount');
+  cnt.style.display = 'inline';
+  cnt.textContent = allMessages.length + ' ready';
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── COPY ── */
+function copyMsg(uid) {
+  const el = document.getElementById('bubble-' + uid);
+  if (!el) return;
+  const text = el.innerText;
+  (navigator.clipboard?.writeText(text) || Promise.reject()).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+  }).finally ? null : null;
+  const flash = document.getElementById('cf-' + uid);
+  if (flash) { flash.classList.add('show'); setTimeout(() => flash.classList.remove('show'), 1800); }
+}
+
+function copyAll() {
+  const text = allMessages.map(m => `${m.name} (${m.phone}):\n${m.message}`).join('\n\n---\n\n');
+  navigator.clipboard?.writeText(text).catch(()=>{});
+}
+
+function downloadCSV() {
+  if (!allMessages.length) return;
+  const rows = [['Name','Phone','Message'],
+    ...allMessages.map(m => ['"'+m.name.replace(/"/g,'""')+'"', m.phone, '"'+m.message.replace(/"/g,'""')+'"'])];
+  const blob = new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'wablast-messages.csv'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function resetResults() {
+  allMessages = [];
+  document.getElementById('resultsBody').innerHTML = `<div class="empty-state"><div class="empty-icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="empty-title">No messages yet</div><div class="empty-sub">Set up your template and contacts,<br>then hit Generate.</div></div>`;
+  document.getElementById('resultsCount').style.display = 'none';
+  document.getElementById('exportRow').classList.remove('visible');
+}
+
+/* ── MAIN GENERATE ── */
+async function generate() {
+  const template = document.getElementById('templateText').value.trim();
+  const brand    = document.getElementById('brandCtx').value.trim();
+
+  if (!template) { setStatus(true,'error','Template missing','Write or generate a message template in Step 1.'); return; }
+
+  const contacts = getContacts();
+  if (!contacts) {
+    setStatus(true,'error','No contacts', activeTab==='excel'
+      ? 'Upload a file, validate it, then click "Use valid contacts".'
+      : 'Add contacts in the text area in Step 2.');
+    return;
+  }
+
+  resetResults();
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating…';
+  setStatus(true,'processing',`Processing 1 of ${contacts.length}`,contacts[0].name, 0);
+
+  let ok = 0;
+  for (let i = 0; i < contacts.length; i++) {
+    const c = contacts[i];
+    setStatus(true,'processing',`Processing ${i+1} of ${contacts.length}`, c.name, Math.round((i/contacts.length)*100));
+    // 2s delay between contacts to stay within Groq's 30 req/min free limit
+    if (i > 0) await new Promise(r => setTimeout(r, 2200));
+    try {
+      const line = await callAI({ type:'personalize', template, brand, contactName:c.name, contactExtra:c.extra });
+      const msg = template.replace(/{name}/g, c.name).replace(/{custom_line}/g, line);
+      appendCard(c, msg, false); ok++;
+    } catch(err) {
+      appendCard(c, 'Could not generate: ' + err.message, true);
+    }
+  }
+
+  setStatus(true,'done',`Done! ${ok} of ${contacts.length} messages ready.`,'Click "Open in WhatsApp" to send each one.',100);
+  document.getElementById('exportRow').classList.add('visible');
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg> Generate personalised messages';
+}
+</script>
+</body>
+</html>
